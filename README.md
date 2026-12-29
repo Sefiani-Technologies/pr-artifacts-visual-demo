@@ -1,6 +1,6 @@
 # Visual review with pull request artifacts
 
-A small example: screenshots that change in a pull request are collected into one HTML report
+A small example on a design system button: screenshots that change in a pull request are collected into one HTML report
 and attached to the pull request as an artifact. Reviewers open the Artifacts tab and compare
 before and after, without leaving GitHub.
 

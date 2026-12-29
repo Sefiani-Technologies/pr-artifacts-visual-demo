@@ -1,0 +1,28 @@
+:root {
+  --btn-radius: 6px;
+  --btn-pad-y: 10px;
+  --btn-pad-x: 16px;
+  --btn-primary: #f2590d;
+  --btn-ink: #15181a;
+  --btn-rule: #c9cfd2;
+  --btn-muted: #5d666b;
+}
+
+body { margin: 0; padding: 24px; background: #ffffff; font-family: Arial, Helvetica, sans-serif; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: var(--btn-pad-y) var(--btn-pad-x);
+  border: 1px solid transparent; border-radius: var(--btn-radius);
+  font: inherit; font-size: 15px; line-height: 20px; font-weight: 700;
+  cursor: pointer;
+}
+.btn--primary { color: #fff; background: var(--btn-primary); }
+.btn--secondary { color: var(--btn-ink); background: #fff; border-color: var(--btn-rule); }
+.btn--ghost { color: var(--btn-ink); background: transparent; }
+.btn--sm { padding: 6px 12px; font-size: 13px; line-height: 18px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* A sheet that shows every variant, the way a design system page would. */
+.sheet { display: inline-grid; grid-template-columns: auto repeat(3, auto); gap: 14px 18px; align-items: center; padding: 20px 24px; }
+.sheet span { font-size: 12px; color: var(--btn-muted); }
