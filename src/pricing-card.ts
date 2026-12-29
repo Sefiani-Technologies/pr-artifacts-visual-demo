@@ -15,7 +15,7 @@ export function pricingCard(plan: Plan): HTMLElement {
   card.className = plan.featured ? 'card card--featured' : 'card';
   card.setAttribute('aria-label', `${plan.name} plan`);
 
-  const badge = plan.featured ? '<span class="card__badge">Most popular</span>' : '';
+  const badge = plan.featured ? '<span class="card__badge">Best value</span>' : '';
   const items = plan.features.map((f) => `<li>${f}</li>`).join('');
 
   card.innerHTML = `
