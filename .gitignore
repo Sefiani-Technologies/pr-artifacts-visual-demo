@@ -1,0 +1,7 @@
+node_modules
+dist
+.vitest
+visual-report.html
+# References are created in CI (Linux). Local ones from other systems stay out of the repo.
+*-darwin.png
+*-win32.png

@@ -1,0 +1,19 @@
+{
+  "name": "pr-artifacts-visual-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test:visual": "vitest run --project vrt",
+    "test:visual:update": "vitest run --project vrt --update",
+    "report": "node scripts/visual-report.mjs"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

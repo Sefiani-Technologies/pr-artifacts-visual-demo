@@ -1,0 +1,57 @@
+name: Visual review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: visual-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx --no playwright install --with-deps --only-shell chromium
+
+      # A mismatch fails the test run. That is expected here: the report is the result.
+      - name: Compare screenshots
+        id: compare
+        continue-on-error: true
+        run: npm run test:visual
+
+      - name: Build the report
+        id: report
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/visual-report.mjs --out visual-report.html
+
+      - name: Publish as a pull request artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh extension install github/gh-pr-artifact
+          gh pr-artifact publish "$PR_URL" 'visual-report.html#Visual changes'
+
+      - name: Point reviewers at it
+        if: steps.report.outputs.total != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          CHANGED: ${{ steps.report.outputs.changed }}
+          ADDED: ${{ steps.report.outputs.added }}
+        run: |
+          body="**Visual changes in this pull request:** $CHANGED changed, $ADDED new. Open the **Artifacts** tab and pick \"Visual changes\" to compare before and after. If the changes are intended, run the \"Update baselines\" workflow on this branch."
+          gh pr comment "$PR_URL" --body "$body" --edit-last --create-if-none
