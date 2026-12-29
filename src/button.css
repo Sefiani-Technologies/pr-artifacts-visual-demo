@@ -1,28 +1,42 @@
+@import '@fontsource/commit-mono/400.css';
+
 :root {
-  --btn-radius: 6px;
-  --btn-pad-y: 10px;
+  --btn-radius: 2px;
+  --btn-pad-y: 9px;
   --btn-pad-x: 16px;
-  --btn-primary: #f2590d;
-  --btn-ink: #15181a;
-  --btn-rule: #c9cfd2;
-  --btn-muted: #5d666b;
+  --btn-primary: #111413;
+  --btn-on-primary: #eff0ee;
+  --btn-ink: #111413;
+  --btn-line: #6f7773;
+  --btn-muted: #565e5b;
+  --btn-signal: #f2590d;
+  --page: #eff0ee;
+  --surface: #e5e7e4;
 }
 
-body { margin: 0; padding: 24px; background: #ffffff; font-family: Arial, Helvetica, sans-serif; }
+body { margin: 0; padding: 24px; background: var(--page); font-family: 'Commit Mono', ui-monospace, Menlo, Consolas, monospace; }
 
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
   padding: var(--btn-pad-y) var(--btn-pad-x);
   border: 1px solid transparent; border-radius: var(--btn-radius);
-  font: inherit; font-size: 15px; line-height: 20px; font-weight: 700;
+  font: inherit; font-size: 13px; line-height: 20px; font-weight: 400; letter-spacing: 0.02em;
   cursor: pointer;
 }
-.btn--primary { color: #fff; background: var(--btn-primary); }
-.btn--secondary { color: var(--btn-ink); background: #fff; border-color: var(--btn-rule); }
-.btn--ghost { color: var(--btn-ink); background: transparent; }
-.btn--sm { padding: 6px 12px; font-size: 13px; line-height: 18px; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:focus-visible { outline: 2px solid var(--btn-ink); outline-offset: 3px; }
+
+/* Primary: ink, with one small square in the signal colour. */
+.btn--primary { color: var(--btn-on-primary); background: var(--btn-primary); border-color: var(--btn-primary); }
+.btn--primary::before { content: ''; width: 6px; height: 6px; background: var(--btn-signal); }
+.btn--secondary { color: var(--btn-ink); background: transparent; border-color: var(--btn-line); }
+.btn--ghost { color: var(--btn-ink); background: transparent; text-decoration: underline; text-decoration-color: var(--btn-line); text-underline-offset: 0.3em; }
+.btn--sm { padding: 5px 11px; font-size: 12px; line-height: 18px; }
+
+/* Disabled keeps full-strength text on a flat fill, so it stays readable (no opacity). */
+.btn:disabled { color: var(--btn-muted); background: var(--surface); border-color: var(--btn-line); border-style: dashed; text-decoration: none; cursor: not-allowed; }
+.btn--primary:disabled::before { background: var(--btn-muted); }
+.btn--ghost:disabled { background: transparent; border-color: transparent; }
 
 /* A sheet that shows every variant, the way a design system page would. */
 .sheet { display: inline-grid; grid-template-columns: auto repeat(3, auto); gap: 14px 18px; align-items: center; padding: 20px 24px; }
-.sheet span { font-size: 12px; color: var(--btn-muted); }
+.sheet span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--btn-muted); }

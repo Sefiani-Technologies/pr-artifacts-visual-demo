@@ -163,53 +163,55 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visual changes${meta.pr ? ` · PR #${esc(meta.pr)}` : ''}</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f6f7f6; --panel: #ffffff; --ink: #15181a; --muted: #5d666b; --rule: #d9dedf; --accent: #c2410c; --accent-bg: #fff1e8; --check: #e9eceb; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0f1211; --panel: #171b1a; --ink: #e7eae8; --muted: #98a19d; --rule: #2a302e; --accent: #ff8a4c; --accent-bg: #2b1a10; --check: #1f2423; } }
+  /* Same palette as the buttons under test. Every text pair is at least 4.5:1, control borders at least 3:1. */
+  :root { color-scheme: light dark; --bg: #eff0ee; --panel: #f6f7f5; --ink: #111413; --muted: #565e5b; --rule: #c9cdc9; --line: #6f7773; --accent: #a63608; --signal: #f2590d; --check: #e5e7e4; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0e100f; --panel: #171a19; --ink: #e6e9e6; --muted: #9aa29f; --rule: #272c2a; --line: #6b7370; --accent: #ff7a3d; --signal: #ff7a3d; --check: #1f2423; } }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 28px clamp(16px, 4vw, 40px) 56px; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-  h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 650; letter-spacing: -0.01em; }
-  h2 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 650; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
-  .top p { margin: 0; color: var(--muted); font-size: 13px; }
+  h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 500; letter-spacing: -0.015em; }
+  h2 { margin: 0; font: 400 14px/1.3 var(--mono); }
+  h2::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 9px; vertical-align: 0.12em; background: var(--signal); }
+  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
+  .top p { margin: 0; color: var(--muted); font: 12px/1.5 var(--mono); }
   .count { color: var(--accent); }
   .index { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-  .index a { padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; color: inherit; text-decoration: none; font: 12px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel); }
-  .index a:hover, .index a:focus-visible { border-color: var(--accent); color: var(--accent); }
-  .shot { margin-top: 24px; padding: 20px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; scroll-margin-top: 16px; }
-  .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12px; color: var(--muted); }
-  .tag { padding: 1px 7px; border: 1px solid var(--rule); border-radius: 4px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  .tag.warn, .tag.new { color: var(--accent); border-color: currentColor; background: var(--accent-bg); }
-  .path { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .index a { padding: 4px 10px; border: 1px solid var(--line); border-radius: 2px; color: inherit; text-decoration: none; font: 12px/1.4 var(--mono); }
+  .index a:hover, .index a:focus-visible { border-color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .shot { margin-top: 24px; padding: 20px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; scroll-margin-top: 16px; }
+  .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; font: 12px/1.5 var(--mono); color: var(--muted); }
+  .tag { padding: 1px 7px; border: 1px solid var(--rule); border-radius: 2px; }
+  .tag.warn, .tag.new { color: var(--accent); border-color: currentColor; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .views { margin-top: 16px; }
-  .views > label { display: inline-block; margin: 0 4px 0 0; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 6px; font-size: 13px; cursor: pointer; user-select: none; }
-  .views > label:hover { border-color: var(--muted); }
+  .views > label { display: inline-block; margin: 0 4px 4px 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 2px; font: 12px/1.5 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; user-select: none; }
+  .views > label:hover { border-color: var(--ink); }
   .views > input:checked + label { color: var(--bg); background: var(--ink); border-color: var(--ink); }
-  .views > input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .stage { margin-top: 16px; overflow-x: auto; }
+  .views > input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .stage { margin-top: 12px; overflow-x: auto; }
   .v { display: none; }
   .views:has([data-v="side"]:checked) .v-side { display: flex; flex-wrap: wrap; gap: 20px; }
   .views:has([data-v="swipe"]:checked) .v-swipe,
   .views:has([data-v="blend"]:checked) .v-blend,
   .views:has([data-v="onion"]:checked) .v-onion { display: block; }
   figure { margin: 0; }
-  figcaption { margin-bottom: 6px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  figcaption { margin-bottom: 6px; font: 11px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   /* Checkerboard shows where a screenshot is transparent or smaller than its neighbour. */
-  .frame { display: inline-block; max-width: 100%; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; line-height: 0;
+  .frame { display: inline-block; max-width: 100%; border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; line-height: 0;
     background: repeating-conic-gradient(var(--check) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px; }
   .frame img { display: block; max-width: none; }
   .stack { position: relative; }
   .stack > img, .stack > div { position: absolute; top: 0; left: 0; }
   .clip { width: var(--pos); height: 100%; overflow: hidden; }
-  .bar { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+  .bar { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--signal); pointer-events: none; }
   .stack input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
   .dark { background: #000; }
   .mix { mix-blend-mode: difference; }
   .fade { opacity: var(--mix); }
   .hint, .mixer { display: block; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
-  .mixer input { vertical-align: middle; width: 200px; margin: 0 8px; accent-color: var(--accent); }
-  .empty { margin-top: 24px; padding: 28px 20px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; color: var(--muted); }
-  h3 { margin: 32px 0 0; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .mixer input { vertical-align: middle; width: 200px; margin: 0 8px; accent-color: var(--ink); }
+  .empty { margin-top: 24px; padding: 28px 20px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; color: var(--muted); }
+  h3 { margin: 32px 0 0; font: 12px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 </style>
 </head>
 <body>
