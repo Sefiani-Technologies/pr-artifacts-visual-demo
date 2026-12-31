@@ -11,7 +11,7 @@ before and after, without leaving GitHub.
 2. On a pull request, `.github/workflows/visual-review.yml` runs those tests. A screenshot that
    no longer matches its reference fails the test and leaves the new image in `.vitest/attachments`.
 3. `scripts/visual-report.mjs` pairs each new image with its reference and writes
-   `visual-report.html`: one self-contained file with four views (side by side, swipe,
+   `visual-report.html`: one self-contained file with four views (swipe, side by side,
    difference, onion skin).
 4. The workflow publishes that file with `gh pr-artifact publish` and leaves a comment that
    points to the Artifacts tab.

@@ -10,7 +10,8 @@ export default defineConfig({
           include: ['tests/**/*.vrt.test.ts'],
           browser: {
             enabled: true,
-            provider: playwright(),
+            // Screenshots at two device pixels per CSS pixel, so small changes stay sharp in the report.
+            provider: playwright({ contextOptions: { deviceScaleFactor: 2 } }),
             headless: true,
             instances: [{ browser: 'chromium', viewport: { width: 800, height: 600 } }],
           },

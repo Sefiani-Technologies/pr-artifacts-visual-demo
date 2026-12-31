@@ -35,7 +35,7 @@ jobs:
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/visual-report.mjs --out visual-report.html
+        run: node scripts/visual-report.mjs --out visual-report.html --dpr 2
 
       - name: Publish as a pull request artifact
         env:

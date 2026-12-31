@@ -84,77 +84,81 @@ const meta = {
   date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
 };
 
+// How many device pixels one CSS pixel was when the screenshots were taken (see vitest.config.ts).
+const DPR = Number(opt('dpr', '1')) || 1;
+
 const VIEWS = [
-  ['side', 'Side by side'],
-  ['swipe', 'Swipe'],
-  ['blend', 'Difference'],
-  ['onion', 'Onion skin'],
+  ['swipe', 'Swipe', 'Drag the line. Left of it is before, right of it is after.'],
+  ['side', 'Side by side', 'Before on the left, after on the right.'],
+  ['onion', 'Onion skin', 'Use the slider to fade from before to after.'],
+  ['diff', 'Difference', 'Black means identical. Anything lit has changed.'],
 ];
 
-function card(c, i) {
-  const id = `c${i}`;
-  const w = Math.max(c.before.width, c.after.width);
-  const h = Math.max(c.before.height, c.after.height);
-  const sized = c.before.width !== c.after.width || c.before.height !== c.after.height;
-  const sizeNote = sized
-    ? `<span class="tag warn">size ${c.before.width}×${c.before.height} → ${c.after.width}×${c.after.height}</span>`
-    : `<span class="tag">${c.after.width}×${c.after.height}</span>`;
-  const radios = VIEWS.map(
-    ([key, label], n) =>
-      `<input class="vh" type="radio" name="${id}" id="${id}-${key}" data-v="${key}"${n === 0 ? ' checked' : ''}><label for="${id}-${key}">${label}</label>`,
-  ).join('');
-  const before = `<img src="${c.before.uri}" width="${c.before.width}" height="${c.before.height}" alt="Before: ${esc(c.name)}">`;
-  const after = `<img src="${c.after.uri}" width="${c.after.width}" height="${c.after.height}" alt="After: ${esc(c.name)}">`;
+// Small components are shown at twice their size, so a 2px change is easy to see.
+function box(c) {
+  const w = Math.max(c.before?.width ?? 0, c.after.width) / DPR;
+  const h = Math.max(c.before?.height ?? 0, c.after.height) / DPR;
+  const zoom = w < 360 ? 2 : 1;
+  return { w: w * zoom, h: h * zoom, zoom };
+}
+const css = (n) => `${Math.round(n * 100) / 100}px`;
+const img = (p, label, zoom) =>
+  `<img src="${p.uri}" alt="${esc(label)}" style="width:${css((p.width / DPR) * zoom)};height:${css((p.height / DPR) * zoom)}">`;
+const dims = (p) => `${Math.round(p.width / DPR)}×${Math.round(p.height / DPR)}`;
+
+function pane(c, i) {
+  const { w, h, zoom } = box(c);
+  const before = img(c.before, `Before: ${c.name}`, zoom);
+  const after = img(c.after, `After: ${c.name}`, zoom);
+  const resized = c.before.width !== c.after.width || c.before.height !== c.after.height;
   return `
-<section class="shot" id="${id}">
-  <header>
+<section class="pane" data-i="${i}" aria-label="${esc(c.name)}">
+  <header class="pane-head">
     <h2>${esc(c.name)}</h2>
-    <p class="sub"><span class="tag">${esc(c.env)}</span>${sizeNote}<span class="path">${esc(c.testFile)}</span></p>
+    <p>${resized ? `<b>${dims(c.before)} to ${dims(c.after)}</b>` : dims(c.after)}${zoom > 1 ? `<span>shown at ${zoom}×</span>` : ''}<span>${esc(c.testFile)}</span></p>
   </header>
-  <div class="views" role="radiogroup" aria-label="Comparison view">${radios}
-    <div class="stage">
-      <div class="v v-side">
-        <figure><figcaption>Before</figcaption><div class="frame">${before}</div></figure>
-        <figure><figcaption>After</figcaption><div class="frame">${after}</div></figure>
-      </div>
-      <div class="v v-swipe">
-        <div class="frame stack" style="width:${w}px;height:${h}px;--pos:50%">
-          ${after}<div class="clip">${before}</div><i class="bar"></i>
-          <input type="range" min="0" max="100" value="50" aria-label="Swipe between before and after" oninput="this.parentNode.style.setProperty('--pos', this.value + '%')">
-        </div>
-        <p class="hint">Left of the line: before. Right: after. Drag to compare.</p>
-      </div>
-      <div class="v v-blend">
-        <div class="frame stack dark" style="width:${w}px;height:${h}px">${before}<div class="mix">${after}</div></div>
-        <p class="hint">Black means identical. Anything lit has changed.</p>
-      </div>
-      <div class="v v-onion">
-        <div class="frame stack" style="width:${w}px;height:${h}px;--mix:0.5">
-          ${before}<div class="fade">${after}</div>
-        </div>
-        <label class="mixer">Before <input type="range" min="0" max="100" value="50" aria-label="Blend between before and after" oninput="this.closest('.v').querySelector('.stack').style.setProperty('--mix', this.value / 100)"> After</label>
-      </div>
+  <div class="stage">
+    <div class="cmp" style="--w:${css(w)};--h:${css(h)};--pos:50%;--mix:0.5">
+      <div class="layer before" data-label="Before">${before}</div>
+      <div class="layer after" data-label="After">${after}</div>
+      <i class="bar"></i>
+      <input type="range" min="0" max="100" value="50" aria-label="Move between before and after" oninput="var s = this.parentNode.style; s.setProperty('--pos', this.value + '%'); s.setProperty('--mix', this.value / 100)">
     </div>
   </div>
 </section>`;
 }
 
-function addedCard(a) {
+function addedPane(a, i) {
+  const { zoom } = box(a);
   return `
-<section class="shot">
-  <header><h2>${esc(a.name)}</h2><p class="sub"><span class="tag new">new</span><span class="tag">${a.after.width}×${a.after.height}</span><span class="path">${esc(a.testFile)}</span></p></header>
-  <div class="frame"><img src="${a.after.uri}" width="${a.after.width}" height="${a.after.height}" alt="New screenshot: ${esc(a.name)}"></div>
+<section class="pane" data-i="${i}" aria-label="${esc(a.name)}">
+  <header class="pane-head"><h2>${esc(a.name)}</h2><p><b>New screenshot</b><span>${dims(a.after)}</span><span>${esc(a.testFile)}</span></p></header>
+  <div class="stage"><div class="only">${img(a.after, `New: ${a.name}`, zoom)}</div></div>
 </section>`;
 }
 
-const total = changed.length + added.length;
+const items = [...changed.map((c) => ({ ...c, kind: 'changed' })), ...added.map((a) => ({ ...a, kind: 'new' }))];
+const total = items.length;
 const summary = total === 0
   ? 'No visual changes'
   : [changed.length && `${changed.length} changed`, added.length && `${added.length} new`].filter(Boolean).join(', ');
 
-const index = changed.length > 1
-  ? `<nav class="index" aria-label="Changed screenshots">${changed.map((c, i) => `<a href="#c${i}">${esc(c.name)}</a>`).join('')}</nav>`
-  : '';
+// Everything is switched with radio inputs and sibling selectors: which screenshot is open, and which view.
+const shotRadios = items.map((_, i) => `<input class="vh" type="radio" name="shot" id="s${i}"${i === 0 ? ' checked' : ''}>`).join('');
+const viewRadios = VIEWS.map(([k], n) => `<input class="vh" type="radio" name="view" id="v-${k}"${n === 0 ? ' checked' : ''}>`).join('');
+const switchCss = [
+  ...items.map((_, i) => `#s${i}:checked ~ .app .pane[data-i="${i}"] { display: block; }
+  #s${i}:checked ~ .app label[for="s${i}"] { background: var(--ink); color: var(--bg); }
+  #s${i}:checked ~ .app label[for="s${i}"] small { color: inherit; }
+  #s${i}:focus-visible ~ .app label[for="s${i}"] { outline: 2px solid var(--accent); outline-offset: 2px; }`),
+  ...VIEWS.map(([k]) => `#v-${k}:checked ~ .app .hint-${k} { display: block; }
+  #v-${k}:checked ~ .app label[for="v-${k}"] { background: var(--ink); color: var(--bg); }
+  #v-${k}:focus-visible ~ .app label[for="v-${k}"] { outline: 2px solid var(--accent); outline-offset: 2px; }`),
+].join('\n  ');
+
+const list = items.map((c, i) => `<label for="s${i}"><span>${esc(c.name)}</span><small>${c.kind === 'new' ? 'New' : 'Changed'}</small></label>`).join('');
+const seg = VIEWS.map(([k, label]) => `<label for="v-${k}">${label}</label>`).join('');
+const hints = VIEWS.map(([k, , hint]) => `<span class="hint-${k}">${hint}</span>`).join('');
 
 const html = `<!doctype html>
 <html lang="en">
@@ -163,66 +167,105 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visual changes${meta.pr ? ` · PR #${esc(meta.pr)}` : ''}</title>
 <style>
-  /* Same palette as the buttons under test. Every text pair is at least 4.5:1, control borders at least 3:1. */
-  :root { color-scheme: light dark; --bg: #eff0ee; --panel: #f6f7f5; --ink: #111413; --muted: #565e5b; --rule: #c9cdc9; --line: #6f7773; --accent: #a63608; --signal: #f2590d; --check: #e5e7e4; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0e100f; --panel: #171a19; --ink: #e6e9e6; --muted: #9aa29f; --rule: #272c2a; --line: #6b7370; --accent: #ff7a3d; --signal: #ff7a3d; --check: #1f2423; } }
+  /* Every text pair is at least 4.5:1, control borders at least 3:1, in both themes. */
+  :root { color-scheme: light dark; --bg: #eff0ee; --panel: #f6f7f5; --stage: #e5e7e4; --ink: #111413; --muted: #565e5b; --rule: #c9cdc9; --line: #6f7773; --accent: #a63608; --signal: #f2590d; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0e100f; --panel: #131615; --stage: #1b1f1e; --ink: #e6e9e6; --muted: #9aa29f; --rule: #272c2a; --line: #6b7370; --accent: #ff7a3d; --signal: #ff7a3d; } }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 28px clamp(16px, 4vw, 40px) 56px; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-  h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 500; letter-spacing: -0.015em; }
-  h2 { margin: 0; font: 400 14px/1.3 var(--mono); }
-  h2::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 9px; vertical-align: 0.12em; background: var(--signal); }
-  .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
-  .top p { margin: 0; color: var(--muted); font: 12px/1.5 var(--mono); }
-  .count { color: var(--accent); }
-  .index { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-  .index a { padding: 4px 10px; border: 1px solid var(--line); border-radius: 2px; color: inherit; text-decoration: none; font: 12px/1.4 var(--mono); }
-  .index a:hover, .index a:focus-visible { border-color: var(--ink); }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .shot { margin-top: 24px; padding: 20px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; scroll-margin-top: 16px; }
-  .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; font: 12px/1.5 var(--mono); color: var(--muted); }
-  .tag { padding: 1px 7px; border: 1px solid var(--rule); border-radius: 2px; }
-  .tag.warn, .tag.new { color: var(--accent); border-color: currentColor; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .views { margin-top: 16px; }
-  .views > label { display: inline-block; margin: 0 4px 4px 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 2px; font: 12px/1.5 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; user-select: none; }
-  .views > label:hover { border-color: var(--ink); }
-  .views > input:checked + label { color: var(--bg); background: var(--ink); border-color: var(--ink); }
-  .views > input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .stage { margin-top: 12px; overflow-x: auto; }
-  .v { display: none; }
-  .views:has([data-v="side"]:checked) .v-side { display: flex; flex-wrap: wrap; gap: 20px; }
-  .views:has([data-v="swipe"]:checked) .v-swipe,
-  .views:has([data-v="blend"]:checked) .v-blend,
-  .views:has([data-v="onion"]:checked) .v-onion { display: block; }
-  figure { margin: 0; }
-  figcaption { margin-bottom: 6px; font: 11px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  /* Checkerboard shows where a screenshot is transparent or smaller than its neighbour. */
-  .frame { display: inline-block; max-width: 100%; border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; line-height: 0;
-    background: repeating-conic-gradient(var(--check) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px; }
-  .frame img { display: block; max-width: none; }
-  .stack { position: relative; }
-  .stack > img, .stack > div { position: absolute; top: 0; left: 0; }
-  .clip { width: var(--pos); height: 100%; overflow: hidden; }
-  .bar { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--signal); pointer-events: none; }
-  .stack input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-  .dark { background: #000; }
-  .mix { mix-blend-mode: difference; }
-  .fade { opacity: var(--mix); }
-  .hint, .mixer { display: block; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
-  .mixer input { vertical-align: middle; width: 200px; margin: 0 8px; accent-color: var(--ink); }
-  .empty { margin-top: 24px; padding: 28px 20px; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; color: var(--muted); }
-  h3 { margin: 32px 0 0; font: 12px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  label { cursor: pointer; user-select: none; }
+
+  .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; }
+  .top { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 18px 24px 16px; border-bottom: 1px solid var(--rule); }
+  .top h1 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+  .top h1 span { margin-left: 10px; font-weight: 400; color: var(--muted); }
+  .top p { margin: 0; font: 12px/1.5 var(--mono); color: var(--muted); }
+
+  .list { padding: 16px 12px; border-right: 1px solid var(--rule); }
+  .list h2 { margin: 0 0 8px; padding: 0 10px; font: 11px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 3px; font: 13px/1.4 var(--mono); }
+  .list label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list label small { flex: none; font-size: 11px; color: var(--muted); }
+  .list label:hover { background: var(--stage); }
+
+  .main { min-width: 0; padding: 16px 24px 32px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 4px; }
+  .seg label { padding: 5px 12px; border-radius: 2px; font-size: 13px; line-height: 1.4; }
+  .seg label:hover { background: var(--stage); }
+  .hints { font-size: 13px; color: var(--muted); }
+  .hints span { display: none; }
+
+  .pane { display: none; margin-top: 16px; }
+  .pane-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .pane-head h2 { margin: 0; font: 400 14px/1.4 var(--mono); }
+  .pane-head h2::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 9px; vertical-align: 0.1em; background: var(--signal); }
+  .pane-head p { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; font: 12px/1.5 var(--mono); color: var(--muted); }
+  .pane-head b { font-weight: 400; color: var(--accent); }
+
+  /* The stage: a quiet dotted field, so the edge of a screenshot is always visible. */
+  .stage { margin-top: 12px; padding: 40px 24px; overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px;
+    background: radial-gradient(var(--rule) 1px, transparent 1.5px) 0 0 / 14px 14px, var(--stage); }
+  .only { display: flex; justify-content: center; min-width: min-content; }
+  .stage img { display: block; max-width: none; }
+  .only img { box-shadow: 0 0 0 1px var(--rule), 0 8px 24px -12px rgba(0, 0, 0, 0.35); }
+
+  /* One pair of images per screenshot. The view only changes how the "after" layer sits on the "before" layer. */
+  .cmp { position: relative; flex: none; width: var(--w); height: var(--h); margin: 0 auto; box-shadow: 0 0 0 1px var(--rule), 0 8px 24px -12px rgba(0, 0, 0, 0.35); }
+  .layer { position: absolute; top: 0; left: 0; }
+  .layer::before { display: none; content: attr(data-label); margin-bottom: 8px; font: 11px/1.5 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .cmp .bar, .cmp input { display: none; }
+  .cmp .bar { position: absolute; top: 0; bottom: -26px; left: var(--pos); width: 2px; margin-left: -1px; background: var(--signal); pointer-events: none; }
+  /* Square handle below the image, so it never covers what you are comparing. */
+  .cmp .bar::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 20px; height: 20px; margin-left: -10px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent 6px, #111413 6px 8px, transparent 8px 12px, #111413 12px 14px, transparent 14px) center / 100% 8px no-repeat, var(--signal); }
+  .cmp input { position: absolute; margin: 0; }
+
+  #v-swipe:checked ~ .app .cmp { margin-bottom: 26px; }
+  #v-swipe:checked ~ .app .after { clip-path: inset(0 0 0 var(--pos)); }
+  #v-swipe:checked ~ .app .cmp .bar { display: block; }
+  #v-swipe:checked ~ .app .cmp input { display: block; inset: 0 0 -26px; width: 100%; height: calc(100% + 26px); opacity: 0; cursor: ew-resize; }
+
+  #v-side:checked ~ .app .cmp { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; width: auto; height: auto; box-shadow: none; }
+  #v-side:checked ~ .app .layer { position: static; }
+  #v-side:checked ~ .app .layer::before { display: block; }
+  #v-side:checked ~ .app .layer img { box-shadow: 0 0 0 1px var(--rule), 0 8px 24px -12px rgba(0, 0, 0, 0.35); }
+
+  #v-onion:checked ~ .app .cmp { margin-bottom: 44px; }
+  #v-onion:checked ~ .app .after { opacity: var(--mix); }
+  #v-onion:checked ~ .app .cmp input { display: block; top: calc(100% + 22px); left: 50%; width: min(240px, 100%); transform: translateX(-50%); accent-color: var(--ink); cursor: pointer; }
+
+  #v-diff:checked ~ .app .cmp { background: #000; }
+  #v-diff:checked ~ .app .after { mix-blend-mode: difference; }
+  .empty { margin: 16px 24px; padding: 40px 24px; text-align: center; border: 1px solid var(--rule); border-radius: 4px; color: var(--muted); grid-column: 1 / -1; }
+
+  ${switchCss}
+
+  @media (max-width: 760px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .list { display: flex; gap: 4px; overflow-x: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--rule); }
+    .list h2 { display: none; }
+    .list label { flex: none; }
+    .main { padding: 14px 16px 28px; }
+    .top { padding: 14px 16px; }
+    .stage { padding: 28px 16px; }
+  }
 </style>
 </head>
 <body>
-<header class="top">
-  <h1>Visual changes: <span class="count">${esc(summary)}</span></h1>
-  <p>${[meta.repo && esc(meta.repo), meta.pr && `PR #${esc(meta.pr)}`, meta.sha && `commit ${esc(meta.sha)}`, meta.date].filter(Boolean).join(' · ')}</p>
-</header>
-${index}
-${total === 0 ? '<p class="empty">Every screenshot matches its reference.</p>' : ''}
-${changed.map(card).join('\n')}
-${added.length ? `<h3>New screenshots</h3>${added.map(addedCard).join('\n')}` : ''}
+${shotRadios}${viewRadios}
+<div class="app">
+  <header class="top">
+    <h1>Visual changes<span>${esc(summary)}</span></h1>
+    <p>${[meta.pr && `PR #${esc(meta.pr)}`, meta.sha && esc(meta.sha), meta.date].filter(Boolean).join(' · ')}</p>
+  </header>
+${total === 0 ? '  <p class="empty">Every screenshot matches its reference.</p>' : `  <nav class="list" aria-label="Screenshots"><h2>Screenshots</h2>${list}</nav>
+  <main class="main">
+    <div class="tools"><div class="seg" role="group" aria-label="Comparison view">${seg}</div><p class="hints" style="margin:0">${hints}</p></div>
+${changed.map(pane).join('\n')}
+${added.map((a, i) => addedPane(a, changed.length + i)).join('\n')}
+  </main>`}
+</div>
 </body>
 </html>
 `;
