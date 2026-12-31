@@ -1,13 +1,13 @@
 @import '@fontsource/commit-mono/400.css';
 
 :root {
-  --btn-radius: 2px;
+  --btn-radius: 5px;
   --btn-pad-y: 9px;
-  --btn-pad-x: 16px;
-  --btn-primary: #111413;
+  --btn-pad-x: 18px;
+  --btn-primary: #232927;
   --btn-on-primary: #eff0ee;
   --btn-ink: #111413;
-  --btn-line: #6f7773;
+  --btn-line: #7a827f;
   --btn-muted: #565e5b;
   --btn-signal: #f2590d;
   --page: #eff0ee;
